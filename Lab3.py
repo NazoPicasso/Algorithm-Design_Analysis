@@ -1,49 +1,33 @@
 import pandas as pd
 
-# Define item weights, item profits, and knapsack's capacity
-# Part A 
-item_weights = [4, 6, 8]
-item_profits = [7, 6, 9]
+pd.set_option("display.width", 200)
+pd.set_option("display.max_columns", None)
 
-# Part B
-item_weights = [5, 6, 8]
-item_profits = [7, 6, 9]
-max_capacity = 14  # Capacity of the knapsack
 
-# Define the dynamic programming function for solving the unbounded knapsack problem
-def unbounded_knapsack(max_capacity, item_weights, item_profits, item_count):
-    # Create a 2D list to store the maximum profit values
-    dp_table = [[0 for _ in range(max_capacity + 1)] for _ in range(item_count + 1)]
-    
-    # Loop through each item and each capacity
-    for item in range(1, item_count + 1): 
-        for capacity in range(1, max_capacity + 1): 
-            if item_weights[item - 1] <= capacity: 
-                # Choose the maximum of excluding or including the current item (unbounded)
-                dp_table[item][capacity] = max(dp_table[item - 1][capacity], 
-                                               dp_table[item][capacity - item_weights[item - 1]] + item_profits[item - 1])
+def unbounded_knapsack(max_capacity, item_weights, item_profits):
+    """Bottom-up DP for the unbounded knapsack. Returns (max_profit, dp_table)."""
+    item_count = len(item_weights)
+    dp = [[0] * (max_capacity + 1) for _ in range(item_count + 1)]
+    for item in range(1, item_count + 1):
+        w, p = item_weights[item - 1], item_profits[item - 1]
+        for cap in range(1, max_capacity + 1):
+            if w <= cap:
+                dp[item][cap] = max(dp[item - 1][cap], dp[item][cap - w] + p)
             else:
-                # If the item is too heavy, exclude it and take the value from the previous row
-                dp_table[item][capacity] = dp_table[item - 1][capacity]
-    return dp_table[item_count][max_capacity], dp_table
-
-# Execute the function with the given weights, profits, and capacity
-max_profit, result_table = unbounded_knapsack(max_capacity, item_weights, item_profits, len(item_weights))
-
-# Convert the result table into a DataFrame for better readability, with proper labels
-item_labels = ['No Item'] + [f'Item {i} (W={item_weights[i - 1]}, P={item_profits[i - 1]})' for i in range(1, len(item_weights) + 1)]
-capacity_labels = [f'C={i}' for i in range(max_capacity + 1)]
-
-# Create the DataFrame with labels
-result_df = pd.DataFrame(result_table, index=item_labels, columns=capacity_labels)
-
-# Display the DataFrame
-print("\n### Dynamic Programming Table ###")
-print(result_df)
-
-# Print the maximum profit value
-print("\n### Maximum Profit ###")
-print(f"Max Profit for Capacity {max_capacity}: {max_profit}")
+                dp[item][cap] = dp[item - 1][cap]
+    return dp[item_count][max_capacity], dp
 
 
+def run(title, weights, profits, capacity):
+    max_profit, table = unbounded_knapsack(capacity, weights, profits)
+    rows = ["No Item"] + [f"Item {i + 1} (W={w}, P={p})"
+                          for i, (w, p) in enumerate(zip(weights, profits))]
+    cols = [f"C={c}" for c in range(capacity + 1)]
+    print(f"\n### {title}: Dynamic Programming Table ###")
+    print(pd.DataFrame(table, index=rows, columns=cols))
+    print(f"Max Profit for Capacity {capacity}: {max_profit}")
 
+
+if __name__ == "__main__":
+    run("Part A", [4, 6, 8], [7, 6, 9], 14)
+    run("Part B", [5, 6, 8], [7, 6, 9], 14)
